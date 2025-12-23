@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            min-width: 400px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .timer-display {
+            font-size: 5em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 30px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .session-type {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-start {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-pause {
+            background: #f093fb;
+            color: white;
+        }
+
+        .btn-pause:hover {
+            background: #d67ce6;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            background: #d0d0d0;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .stat-item {
+            display: inline-block;
+            margin: 0 20px;
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button:disabled:hover {
+            transform: none;
+        }
+
+        .settings {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .setting-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 15px 0;
+            padding: 0 20px;
+        }
+
+        .setting-group label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .setting-group input {
+            width: 80px;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        .setting-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .setting-group input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pomodoro Timer</h1>
+
+        <div class="settings">
+            <div class="setting-group">
+                <label for="workTime">Work Time (min):</label>
+                <input type="number" id="workTime" min="1" max="60" value="25">
+            </div>
+            <div class="setting-group">
+                <label for="shortBreak">Short Break (min):</label>
+                <input type="number" id="shortBreak" min="1" max="30" value="5">
+            </div>
+            <div class="setting-group">
+                <label for="longBreak">Long Break (min):</label>
+                <input type="number" id="longBreak" min="1" max="60" value="15">
+            </div>
+        </div>
+
+        <div class="session-type" id="sessionType">Work Session</div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+
+        <div class="controls">
+            <button class="btn-start" id="startBtn">Start</button>
+            <button class="btn-pause" id="pauseBtn" disabled>Pause</button>
+            <button class="btn-reset" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div>Pomodoros Completed</div>
+                <div class="stat-value" id="pomodoroCount">0</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let workTime = 25 * 60; // 25 minutes in seconds
+        let shortBreak = 5 * 60; // 5 minutes in seconds
+        let longBreak = 15 * 60; // 15 minutes in seconds
+
+        let timeLeft = workTime;
+        let isRunning = false;
+        let timerInterval = null;
+        let isWorkSession = true;
+        let pomodorosCompleted = 0;
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const sessionType = document.getElementById('sessionType');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const pomodoroCount = document.getElementById('pomodoroCount');
+        const workTimeInput = document.getElementById('workTime');
+        const shortBreakInput = document.getElementById('shortBreak');
+        const longBreakInput = document.getElementById('longBreak');
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(timeLeft);
+        }
+
+        function updateSettingsFromInputs() {
+            workTime = parseInt(workTimeInput.value) * 60;
+            shortBreak = parseInt(shortBreakInput.value) * 60;
+            longBreak = parseInt(longBreakInput.value) * 60;
+        }
+
+        function toggleInputs(disabled) {
+            workTimeInput.disabled = disabled;
+            shortBreakInput.disabled = disabled;
+            longBreakInput.disabled = disabled;
+        }
+
+        function updateSessionType() {
+            if (isWorkSession) {
+                sessionType.textContent = 'Work Session';
+            } else {
+                sessionType.textContent = pomodorosCompleted % 4 === 0 && pomodorosCompleted > 0
+                    ? 'Long Break'
+                    : 'Short Break';
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+
+            updateSettingsFromInputs();
+            isRunning = true;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            toggleInputs(true);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+
+                if (timeLeft === 0) {
+                    completeSession();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            toggleInputs(false);
+            clearInterval(timerInterval);
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            updateSettingsFromInputs();
+            isWorkSession = true;
+            timeLeft = workTime;
+            updateDisplay();
+            updateSessionType();
+        }
+
+        function completeSession() {
+            pauseTimer();
+
+            if (isWorkSession) {
+                pomodorosCompleted++;
+                pomodoroCount.textContent = pomodorosCompleted;
+
+                // Determine break type
+                if (pomodorosCompleted % 4 === 0) {
+                    timeLeft = longBreak;
+                } else {
+                    timeLeft = shortBreak;
+                }
+                isWorkSession = false;
+            } else {
+                timeLeft = workTime;
+                isWorkSession = true;
+            }
+
+            updateDisplay();
+            updateSessionType();
+
+            // Play notification sound (browser notification)
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Pomodoro Timer', {
+                    body: isWorkSession ? 'Break complete! Time to work.' : 'Work session complete! Time for a break.',
+                    icon: '⏰'
+                });
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // Update timer display when input values change
+        workTimeInput.addEventListener('input', () => {
+            if (!isRunning && isWorkSession) {
+                updateSettingsFromInputs();
+                timeLeft = workTime;
+                updateDisplay();
+            }
+        });
+
+        shortBreakInput.addEventListener('input', () => {
+            if (!isRunning && !isWorkSession && pomodorosCompleted % 4 !== 0) {
+                updateSettingsFromInputs();
+                timeLeft = shortBreak;
+                updateDisplay();
+            }
+        });
+
+        longBreakInput.addEventListener('input', () => {
+            if (!isRunning && !isWorkSession && pomodorosCompleted % 4 === 0) {
+                updateSettingsFromInputs();
+                timeLeft = longBreak;
+                updateDisplay();
+            }
+        });
+
+        // Request notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
